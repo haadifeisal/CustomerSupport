@@ -1,0 +1,30 @@
+# Visual Studio
+.vs/
+*.user
+*.suo
+
+# Build output
+**/bin/
+**/obj/
+
+# Publish output
+publish/
+
+# .NET
+*.dll
+*.exe
+*.pdb
+
+# EF Core migrations bundle
+efbundle
+
+# Logs
+*.log
+logs/
+
+# Environment / secrets
+appsettings.*.json
+!appsettings.Development.json
+
+# Docker
+.dockerignore

@@ -1,0 +1,61 @@
+name: 'Build and Test .NET'
+description: 'Restores, builds, tests and publishes the CustomerSupport API'
+
+inputs:
+  dotnet-version:
+    description: '.NET SDK version'
+    required: true
+    default: '9.0'
+  run-tests:
+    description: 'Whether to run unit tests'
+    required: false
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: ${{ inputs.dotnet-version }}
+
+    - name: Cache NuGet packages
+      uses: actions/cache@v4
+      with:
+        path: ~/.nuget/packages
+        key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
+        restore-keys: |
+          ${{ runner.os }}-nuget-
+
+    - name: Restore dependencies
+      run: dotnet restore
+      shell: bash
+
+    - name: Build solution
+      run: dotnet build --no-restore --configuration Release
+      shell: bash
+
+    - name: Run tests
+      if: ${{ inputs.run-tests == 'true' }}
+      run: dotnet test --no-restore --no-build --configuration Release --logger "trx;LogFileName=test-results.trx" --results-directory ./TestResults
+      shell: bash
+
+    - name: Summarize test results
+      if: ${{ inputs.run-tests == 'true' }}
+      uses: dorny/test-reporter@v1
+      with:
+        name: 'Test Results'
+        path: 'TestResults/*.trx'
+        reporter: 'dotnet-trx'
+        list-tests: 'failed'
+        fail-on-error: 'true'
+
+    - name: Publish API
+      run: dotnet publish CustomerSupport.Api/CustomerSupport.Api.csproj --no-build --no-restore --configuration Release --output ./publish
+      shell: bash
+
+    - name: Upload publish artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: api-publish
+        path: ./publish
