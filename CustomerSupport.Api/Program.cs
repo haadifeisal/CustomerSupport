@@ -1,3 +1,4 @@
+using CustomerSupport.Api.Configuration;
 using CustomerSupport.Api.DataTransferObjects;
 using CustomerSupport.Api.Infrastructure;
 using CustomerSupport.Api.Repositories;
@@ -27,8 +28,13 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 
+var connectionStringOptions = builder.Configuration
+    .GetRequiredSection(ConnectionStringOptions.SectionName)
+    .Get<ConnectionStringOptions>()
+    ?? throw new InvalidOperationException("Connection string configuration is required.");
+
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseNpgsql(connectionStringOptions.ToConnectionString()));
 
 builder.Services.AddScoped<ITicketRepository, TicketRepository>();
 builder.Services.AddScoped<ITicketService, TicketService>();
@@ -56,4 +62,3 @@ if (app.Environment.IsDevelopment())
 app.UseAuthorization();
 app.MapControllers();
 app.Run();
-

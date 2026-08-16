@@ -8,7 +8,7 @@ The main purpose of this project is to demonstrate:
 
 - .NET Web API development
 - Repository pattern
-- Azure Cosmos DB integration
+- Postgresql integration
 
 Keep the business domain simple. Focus on the core functionality of creating, retrieving, updating, and deleting support tickets.
 
