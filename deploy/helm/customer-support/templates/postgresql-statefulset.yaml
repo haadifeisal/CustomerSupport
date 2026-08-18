@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: customer-support-db
+spec:
+  serviceName: customer-support-db-svc
+  replicas: 1
+  selector:
+    matchLabels:
+      app: customer-support-db
+  template:
+    metadata:
+      labels:
+        app: customer-support-db
+        azure.workload.identity/use: "true"
+    spec:
+      serviceAccountName: customer-support-keyvault
+      containers:
+        - name: customer-support-db
+          image: postgres:17
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: CustomerSupport
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: customer-support-db-username
+                  key: username
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: customer-support-db-password
+                  key: password
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+            - name: keyvault-secrets
+              mountPath: /mnt/secrets-store
+              readOnly: true
+      volumes:
+        - name: keyvault-secrets
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: customer-support-keyvault
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 1Gi

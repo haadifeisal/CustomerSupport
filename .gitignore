@@ -28,3 +28,11 @@ appsettings.*.json
 
 # Docker
 .dockerignore
+
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log

@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: customer-support-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: customer-support-api
+  template:
+    metadata:
+      labels:
+        app: customer-support-api
+        azure.workload.identity/use: "true"
+    spec:
+      serviceAccountName: customer-support-keyvault
+      containers:
+        - name: customer-support-api
+          image: acrcustomersupportdeveuw001.azurecr.io/customersupport-api:latest
+          ports:
+            - containerPort: 8080
+          env:
+            - name: ASPNETCORE_URLS
+              value: http://+:8080
+            - name: ConnectionString__Host
+              value: customer-support-db-svc
+            - name: ConnectionString__Port
+              value: "5432"
+            - name: ConnectionString__Database
+              value: CustomerSupport
+            - name: ConnectionString__Username
+              valueFrom:
+                secretKeyRef:
+                  name: customer-support-db-username
+                  key: username
+            - name: ConnectionString__Password
+              valueFrom:
+                secretKeyRef:
+                  name: customer-support-db-password
+                  key: password
+            - name: ConnectionString__SslMode
+              value: Disable
+          volumeMounts:
+            - name: keyvault-secrets
+              mountPath: /mnt/secrets-store
+              readOnly: true
+      volumes:
+        - name: keyvault-secrets
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: customer-support-keyvault
